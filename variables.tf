@@ -194,10 +194,50 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.cosmosdb_accounts : (
+        can(regex("^[-\\w._()]+$", v.resource_group_name))
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must match ^[-\\w._()]+$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cosmosdb_accounts : (
+        contains(["Standard"], v.offer_type)
+      )
+    ])
+    error_message = "must be one of: Standard"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cosmosdb_accounts : (
+        v.analytical_storage == null || (contains(["FullFidelity", "WellDefined"], v.analytical_storage.schema_type))
+      )
+    ])
+    error_message = "must be one of: FullFidelity, WellDefined"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cosmosdb_accounts : (
         v.capacity == null || (v.capacity.total_throughput_limit >= -1)
       )
     ])
     error_message = "must be at least -1"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cosmosdb_accounts : (
+        v.minimal_tls_version == null || (contains(["Tls12"], v.minimal_tls_version))
+      )
+    ])
+    error_message = "must be one of: Tls12"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cosmosdb_accounts : (
+        v.create_mode == null || (contains(["Default", "Restore"], v.create_mode))
+      )
+    ])
+    error_message = "must be one of: Default, Restore"
   }
   validation {
     condition = alltrue([
@@ -210,6 +250,22 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.cosmosdb_accounts : (
+        v.kind == null || (contains(["GlobalDocumentDB", "MongoDB", "Parse"], v.kind))
+      )
+    ])
+    error_message = "must be one of: GlobalDocumentDB, MongoDB, Parse"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cosmosdb_accounts : (
+        contains(["BoundedStaleness", "ConsistentPrefix", "Eventual", "Session", "Strong"], v.consistency_policy.consistency_level)
+      )
+    ])
+    error_message = "must be one of: BoundedStaleness, ConsistentPrefix, Eventual, Session, Strong"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cosmosdb_accounts : (
         v.consistency_policy.max_interval_in_seconds == null || (v.consistency_policy.max_interval_in_seconds >= 5 && v.consistency_policy.max_interval_in_seconds <= 86400)
       )
     ])
@@ -218,10 +274,50 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.cosmosdb_accounts : (
+        v.consistency_policy.max_staleness_prefix == null || (v.consistency_policy.max_staleness_prefix >= 10 && v.consistency_policy.max_staleness_prefix <= 2147483647)
+      )
+    ])
+    error_message = "must be between 10 and 2147483647"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cosmosdb_accounts : (
         alltrue([for item in v.geo_location : (item.failover_priority >= 0)])
       )
     ])
     error_message = "must be at least 0"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cosmosdb_accounts : (
+        v.capabilities == null || alltrue([for item in v.capabilities : (contains(["EnableAggregationPipeline", "EnableCassandra", "EnableGremlin", "EnableTable", "EnableServerless", "EnableMongo", "EnableMongo16MBDocumentSupport", "MongoDBv3.4", "mongoEnableDocLevelTTL", "DeleteAllItemsByPartitionKey", "DisableRateLimitingResponses", "AllowSelfServeUpgradeToMongo36", "EnableMongoRetryableWrites", "EnableMongoRoleBasedAccessControl", "EnableUniqueCompoundNestedDocs", "EnableNoSQLVectorSearch", "EnableNoSQLFullTextSearch", "EnableTtlOnCustomPath", "EnablePartialUniqueIndex", "EnableFabricNetworkAclBypass"], item.name))])
+      )
+    ])
+    error_message = "must be one of: EnableAggregationPipeline, EnableCassandra, EnableGremlin, EnableTable, EnableServerless, EnableMongo, EnableMongo16MBDocumentSupport, MongoDBv3.4, mongoEnableDocLevelTTL, DeleteAllItemsByPartitionKey, DisableRateLimitingResponses, AllowSelfServeUpgradeToMongo36, EnableMongoRetryableWrites, EnableMongoRoleBasedAccessControl, EnableUniqueCompoundNestedDocs, EnableNoSQLVectorSearch, EnableNoSQLFullTextSearch, EnableTtlOnCustomPath, EnablePartialUniqueIndex, EnableFabricNetworkAclBypass"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cosmosdb_accounts : (
+        v.mongo_server_version == null || (contains(["5.0", "4.2", "4.0", "7.0", "6.0", "3.6", "3.2"], v.mongo_server_version))
+      )
+    ])
+    error_message = "must be one of: 5.0, 4.2, 4.0, 7.0, 6.0, 3.6, 3.2"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cosmosdb_accounts : (
+        v.backup == null || (contains(["Continuous", "Periodic"], v.backup.type))
+      )
+    ])
+    error_message = "must be one of: Continuous, Periodic"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cosmosdb_accounts : (
+        v.backup == null || (v.backup.tier == null || (contains(["Continuous7Days", "Continuous30Days"], v.backup.tier)))
+      )
+    ])
+    error_message = "must be one of: Continuous7Days, Continuous30Days"
   }
   validation {
     condition = alltrue([
@@ -238,6 +334,22 @@ EOT
       )
     ])
     error_message = "must be between 8 and 720"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cosmosdb_accounts : (
+        v.backup == null || (v.backup.storage_redundancy == null || (contains(["Geo", "Local", "Zone"], v.backup.storage_redundancy)))
+      )
+    ])
+    error_message = "must be one of: Geo, Local, Zone"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cosmosdb_accounts : (
+        v.identity == null || (contains(["UserAssigned", "SystemAssigned", "SystemAssigned, UserAssigned"], v.identity.type))
+      )
+    ])
+    error_message = "must be one of: UserAssigned, SystemAssigned, SystemAssigned, UserAssigned"
   }
   validation {
     condition = alltrue([
@@ -266,6 +378,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.cosmosdb_accounts : (
+        v.cors_rule == null || (v.cors_rule.max_age_in_seconds == null || (v.cors_rule.max_age_in_seconds >= 1 && v.cors_rule.max_age_in_seconds <= 2147483647))
+      )
+    ])
+    error_message = "must be between 1 and 2147483647"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cosmosdb_accounts : (
         v.restore == null || (v.restore.database == null || alltrue([for item in v.restore.database : (length(item.name) > 0)]))
       )
     ])
@@ -282,11 +402,35 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.cosmosdb_accounts : (
+        v.restore == null || (v.restore.gremlin_database == null || alltrue([for item in v.restore.gremlin_database : (length(item.name) >= 1 && length(item.name) <= 255)]))
+      )
+    ])
+    error_message = "must be between 1 and 255 characters"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cosmosdb_accounts : (
+        v.restore == null || (v.restore.gremlin_database == null || alltrue([for item in v.restore.gremlin_database : (item.graph_names == null || (alltrue([for x in item.graph_names : length(x) >= 1 && length(x) <= 255])))]))
+      )
+    ])
+    error_message = "must be between 1 and 255 characters"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cosmosdb_accounts : (
+        v.restore == null || (v.restore.tables_to_restore == null || (alltrue([for x in v.restore.tables_to_restore : length(x) >= 1 && length(x) <= 255])))
+      )
+    ])
+    error_message = "must be between 1 and 255 characters"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cosmosdb_accounts : (
         v.tags == null || (length(v.tags) <= 50)
       )
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 36 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 18 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
