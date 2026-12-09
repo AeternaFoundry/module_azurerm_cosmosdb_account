@@ -115,6 +115,16 @@ resource "azurerm_cosmosdb_account" "cosmosdb_accounts" {
     }
   }
 
+  dynamic "timeouts" {
+    for_each = each.value.timeouts != null ? [each.value.timeouts] : []
+    content {
+      create = timeouts.value.create
+      delete = timeouts.value.delete
+      read   = timeouts.value.read
+      update = timeouts.value.update
+    }
+  }
+
   dynamic "virtual_network_rule" {
     for_each = each.value.virtual_network_rule != null ? each.value.virtual_network_rule : []
     content {

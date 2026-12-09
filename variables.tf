@@ -66,6 +66,11 @@ Optional:
         - restore_timestamp_in_utc (required)
         - source_cosmosdb_account_id (required)
         - tables_to_restore (optional)
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - read (optional)
+        - update (optional)
     - virtual_network_rule (block):
         - id (required)
         - ignore_missing_vnet_service_endpoint (optional)
@@ -145,6 +150,12 @@ EOT
       restore_timestamp_in_utc   = string
       source_cosmosdb_account_id = string
       tables_to_restore          = optional(list(string))
+    }))
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      read   = optional(string)
+      update = optional(string)
     }))
     virtual_network_rule = optional(list(object({
       id                                   = string
