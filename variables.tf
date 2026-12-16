@@ -81,25 +81,25 @@ EOT
     name                                  = string
     offer_type                            = string
     resource_group_name                   = string
-    partition_merge_enabled               = optional(bool)
-    network_acl_bypass_ids                = optional(list(string))
-    network_acl_bypass_for_azure_services = optional(bool)
-    multiple_write_locations_enabled      = optional(bool)
-    mongo_server_version                  = optional(string)
-    minimal_tls_version                   = optional(string)
-    local_authentication_enabled          = optional(bool)
-    kind                                  = optional(string)
-    key_vault_key_id                      = optional(string)
-    ip_range_filter                       = optional(set(string))
-    public_network_access_enabled         = optional(bool)
-    free_tier_enabled                     = optional(bool)
-    default_identity_type                 = optional(string)
-    create_mode                           = optional(string)
-    burst_capacity_enabled                = optional(bool)
-    automatic_failover_enabled            = optional(bool)
-    analytical_storage_enabled            = optional(bool)
     access_key_metadata_writes_enabled    = optional(bool)
+    analytical_storage_enabled            = optional(bool)
+    automatic_failover_enabled            = optional(bool)
+    burst_capacity_enabled                = optional(bool)
+    create_mode                           = optional(string)
+    default_identity_type                 = optional(string)
+    free_tier_enabled                     = optional(bool)
+    ip_range_filter                       = optional(set(string))
     is_virtual_network_filter_enabled     = optional(bool)
+    key_vault_key_id                      = optional(string)
+    kind                                  = optional(string)
+    local_authentication_enabled          = optional(bool)
+    minimal_tls_version                   = optional(string)
+    mongo_server_version                  = optional(string)
+    multiple_write_locations_enabled      = optional(bool)
+    network_acl_bypass_for_azure_services = optional(bool)
+    network_acl_bypass_ids                = optional(list(string))
+    partition_merge_enabled               = optional(bool)
+    public_network_access_enabled         = optional(bool)
     tags                                  = optional(map(string))
     consistency_policy = object({
       consistency_level       = string
@@ -181,6 +181,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.cosmosdb_accounts : (
+        length(trimspace(v.location)) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cosmosdb_accounts : (
         length(v.resource_group_name) <= 90
       )
     ])
@@ -216,7 +224,7 @@ EOT
         contains(["Standard"], v.offer_type)
       )
     ])
-    error_message = "must be one of: Standard"
+    error_message = "must be one of: \"Standard\""
   }
   validation {
     condition = alltrue([
@@ -224,7 +232,7 @@ EOT
         v.analytical_storage == null || (contains(["FullFidelity", "WellDefined"], v.analytical_storage.schema_type))
       )
     ])
-    error_message = "must be one of: FullFidelity, WellDefined"
+    error_message = "must be one of: \"FullFidelity\", \"WellDefined\""
   }
   validation {
     condition = alltrue([
@@ -240,7 +248,7 @@ EOT
         v.minimal_tls_version == null || (contains(["Tls12"], v.minimal_tls_version))
       )
     ])
-    error_message = "must be one of: Tls12"
+    error_message = "must be one of: \"Tls12\""
   }
   validation {
     condition = alltrue([
@@ -248,7 +256,7 @@ EOT
         v.create_mode == null || (contains(["Default", "Restore"], v.create_mode))
       )
     ])
-    error_message = "must be one of: Default, Restore"
+    error_message = "must be one of: \"Default\", \"Restore\""
   }
   validation {
     condition = alltrue([
@@ -256,7 +264,7 @@ EOT
         v.default_identity_type == null || ((can(regex("^UserAssignedIdentity(.)+$", v.default_identity_type))) || (contains(["FirstPartyIdentity", "SystemAssignedIdentity"], v.default_identity_type)))
       )
     ])
-    error_message = "any of: user assigned identity must be in the format of: 'UserAssignedIdentity=/subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ManagedIdentity/userAssignedIdentities/{userAssignedIdentityName}'; must be one of: FirstPartyIdentity, SystemAssignedIdentity"
+    error_message = "any of: user assigned identity must be in the format of: 'UserAssignedIdentity=/subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ManagedIdentity/userAssignedIdentities/{userAssignedIdentityName}'; must be one of: \"FirstPartyIdentity\", \"SystemAssignedIdentity\""
   }
   validation {
     condition = alltrue([
@@ -264,7 +272,7 @@ EOT
         v.kind == null || (contains(["GlobalDocumentDB", "MongoDB", "Parse"], v.kind))
       )
     ])
-    error_message = "must be one of: GlobalDocumentDB, MongoDB, Parse"
+    error_message = "must be one of: \"GlobalDocumentDB\", \"MongoDB\", \"Parse\""
   }
   validation {
     condition = alltrue([
@@ -272,7 +280,7 @@ EOT
         contains(["BoundedStaleness", "ConsistentPrefix", "Eventual", "Session", "Strong"], v.consistency_policy.consistency_level)
       )
     ])
-    error_message = "must be one of: BoundedStaleness, ConsistentPrefix, Eventual, Session, Strong"
+    error_message = "must be one of: \"BoundedStaleness\", \"ConsistentPrefix\", \"Eventual\", \"Session\", \"Strong\""
   }
   validation {
     condition = alltrue([
@@ -293,6 +301,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.cosmosdb_accounts : (
+        alltrue([for item in v.geo_location : (length(trimspace(item.location)) > 0)])
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cosmosdb_accounts : (
         alltrue([for item in v.geo_location : (item.failover_priority >= 0)])
       )
     ])
@@ -304,7 +320,15 @@ EOT
         v.capabilities == null || alltrue([for item in v.capabilities : (contains(["EnableAggregationPipeline", "EnableCassandra", "EnableGremlin", "EnableTable", "EnableServerless", "EnableMongo", "EnableMongo16MBDocumentSupport", "MongoDBv3.4", "mongoEnableDocLevelTTL", "DeleteAllItemsByPartitionKey", "DisableRateLimitingResponses", "AllowSelfServeUpgradeToMongo36", "EnableMongoRetryableWrites", "EnableMongoRoleBasedAccessControl", "EnableUniqueCompoundNestedDocs", "EnableNoSQLVectorSearch", "EnableNoSQLFullTextSearch", "EnableTtlOnCustomPath", "EnablePartialUniqueIndex", "EnableFabricNetworkAclBypass"], item.name))])
       )
     ])
-    error_message = "must be one of: EnableAggregationPipeline, EnableCassandra, EnableGremlin, EnableTable, EnableServerless, EnableMongo, EnableMongo16MBDocumentSupport, MongoDBv3.4, mongoEnableDocLevelTTL, DeleteAllItemsByPartitionKey, DisableRateLimitingResponses, AllowSelfServeUpgradeToMongo36, EnableMongoRetryableWrites, EnableMongoRoleBasedAccessControl, EnableUniqueCompoundNestedDocs, EnableNoSQLVectorSearch, EnableNoSQLFullTextSearch, EnableTtlOnCustomPath, EnablePartialUniqueIndex, EnableFabricNetworkAclBypass"
+    error_message = "must be one of: \"EnableAggregationPipeline\", \"EnableCassandra\", \"EnableGremlin\", \"EnableTable\", \"EnableServerless\", \"EnableMongo\", \"EnableMongo16MBDocumentSupport\", \"MongoDBv3.4\", \"mongoEnableDocLevelTTL\", \"DeleteAllItemsByPartitionKey\", \"DisableRateLimitingResponses\", \"AllowSelfServeUpgradeToMongo36\", \"EnableMongoRetryableWrites\", \"EnableMongoRoleBasedAccessControl\", \"EnableUniqueCompoundNestedDocs\", \"EnableNoSQLVectorSearch\", \"EnableNoSQLFullTextSearch\", \"EnableTtlOnCustomPath\", \"EnablePartialUniqueIndex\", \"EnableFabricNetworkAclBypass\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cosmosdb_accounts : (
+        v.virtual_network_rule == null || alltrue([for item in v.virtual_network_rule : (can(regex("^(/[^/]+/[^/]+)+$", item.id)))])
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -312,7 +336,15 @@ EOT
         v.mongo_server_version == null || (contains(["5.0", "4.2", "4.0", "7.0", "6.0", "3.6", "3.2"], v.mongo_server_version))
       )
     ])
-    error_message = "must be one of: 5.0, 4.2, 4.0, 7.0, 6.0, 3.6, 3.2"
+    error_message = "must be one of: \"5.0\", \"4.2\", \"4.0\", \"7.0\", \"6.0\", \"3.6\", \"3.2\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cosmosdb_accounts : (
+        v.network_acl_bypass_ids == null || (alltrue([for x in v.network_acl_bypass_ids : can(regex("^(/[^/]+/[^/]+)+$", x))]))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -320,7 +352,7 @@ EOT
         v.backup == null || (contains(["Continuous", "Periodic"], v.backup.type))
       )
     ])
-    error_message = "must be one of: Continuous, Periodic"
+    error_message = "must be one of: \"Continuous\", \"Periodic\""
   }
   validation {
     condition = alltrue([
@@ -328,7 +360,7 @@ EOT
         v.backup == null || (v.backup.tier == null || (contains(["Continuous7Days", "Continuous30Days"], v.backup.tier)))
       )
     ])
-    error_message = "must be one of: Continuous7Days, Continuous30Days"
+    error_message = "must be one of: \"Continuous7Days\", \"Continuous30Days\""
   }
   validation {
     condition = alltrue([
@@ -352,7 +384,7 @@ EOT
         v.backup == null || (v.backup.storage_redundancy == null || (contains(["Geo", "Local", "Zone"], v.backup.storage_redundancy)))
       )
     ])
-    error_message = "must be one of: Geo, Local, Zone"
+    error_message = "must be one of: \"Geo\", \"Local\", \"Zone\""
   }
   validation {
     condition = alltrue([
@@ -360,7 +392,15 @@ EOT
         v.identity == null || (contains(["UserAssigned", "SystemAssigned", "SystemAssigned, UserAssigned"], v.identity.type))
       )
     ])
-    error_message = "must be one of: UserAssigned, SystemAssigned, SystemAssigned, UserAssigned"
+    error_message = "must be one of: \"UserAssigned\", \"SystemAssigned\", \"SystemAssigned, UserAssigned\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cosmosdb_accounts : (
+        v.identity == null || (v.identity.identity_ids == null || (alltrue([for x in v.identity.identity_ids : can(regex("^(/[^/]+/[^/]+)+$", x))])))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -393,6 +433,14 @@ EOT
       )
     ])
     error_message = "must be between 1 and 2147483647"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cosmosdb_accounts : (
+        v.restore == null || (can(regex("^(/[^/]+/[^/]+)+$", v.restore.source_cosmosdb_account_id)))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -442,6 +490,6 @@ EOT
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 18 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 8 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
